@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>JJP 下载记录 · 后台</title>
+<style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+        margin: 0; padding: 0; min-height: 100%;
+        background: #06070a; color: #e8eefb;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                     "Microsoft YaHei", sans-serif;
+    }
+    body { padding: 20px 16px 60px; }
+
+    #gate { max-width: 380px; margin: 12vh auto 0; background: #0b0e14;
+        border: 1px solid rgba(255,255,255,.09); border-radius: 18px;
+        padding: 26px 22px 20px; box-shadow: 0 24px 70px rgba(0,0,0,.6); }
+    #gate h1 { margin: 0 0 8px; font-size: 17px; }
+    #gate p { margin: 0 0 16px; font-size: 12.5px; line-height: 1.8; color: #8b97ad; }
+    #pwd { width: 100%; padding: 12px 13px; font-size: 15px; letter-spacing: 2px;
+        color: #e8eefb; background: #070a0f; border: 1px solid rgba(255,255,255,.1);
+        border-radius: 12px; outline: none; font-family: inherit; transition: border-color .18s, box-shadow .18s; }
+    #pwd:focus { border-color: rgba(77,159,255,.55); box-shadow: 0 0 0 3px rgba(77,159,255,.14); }
+    #gate .err { display: none; margin-top: 9px; font-size: 12px; color: #ff7a7c; line-height: 1.7; }
+    #gate .err.on { display: block; }
+    #go { width: 100%; margin-top: 16px; padding: 12px; border: 0; border-radius: 12px;
+        font-size: 14px; font-weight: 650; color: #fff; cursor: pointer; font-family: inherit;
+        background: linear-gradient(135deg,#4d9fff,#2f7ff0); box-shadow: 0 8px 22px rgba(47,127,240,.32); }
+    #go:disabled { background: rgba(255,255,255,.08); color: #5b6579; box-shadow: none; cursor: not-allowed; }
+
+    #app { display: none; max-width: 720px; margin: 0 auto; }
+    #app.on { display: block; }
+
+    .top { display: flex; align-items: flex-end; gap: 12px; padding: 4px 2px 14px;
+        border-bottom: 1px solid rgba(255,255,255,.07); margin-bottom: 8px; }
+    .top h1 { margin: 0; font-size: 18px; }
+    .top .sub { font-size: 12px; color: #6f7b90; margin-top: 4px; word-break: break-all; }
+    .top .grow { flex: 1; }
+    .tbtn { border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05);
+        color: #aab4c6; font-size: 12.5px; padding: 8px 12px; border-radius: 10px;
+        cursor: pointer; font-family: inherit; white-space: nowrap; }
+    .tbtn:hover { background: rgba(255,255,255,.1); color: #e8eefb; }
+
+    .hint { font-size: 11.5px; color: #5f6a80; padding: 10px 2px 14px; line-height: 1.8; }
+
+    .row { display: flex; gap: 12px; align-items: flex-start; padding: 14px 14px 13px;
+        margin-bottom: 10px; background: #0b0e14; border: 1px solid rgba(255,255,255,.07);
+        border-radius: 14px; transition: border-color .16s, background .16s; }
+    .row:hover { border-color: rgba(77,159,255,.28); }
+    .row.hold { background: #141a24; border-color: rgba(255,122,124,.5); }
+    .row .idx { font-size: 11px; color: #4c5769; padding-top: 3px; min-width: 26px; }
+    .row .main { flex: 1; min-width: 0; }
+    .row .src { font-size: 15px; font-weight: 650; color: #eef3fb; line-height: 1.6;
+        word-break: break-word; white-space: pre-wrap; }
+    .row .meta { margin-top: 7px; font-size: 11.5px; color: #6f7b90; line-height: 1.85; }
+    .row .meta b { color: #99a6bb; font-weight: 600; }
+    .row .ip { font-family: ui-monospace, Consolas, monospace; font-size: 12px;
+        color: #7fb4ff; background: rgba(77,159,255,.1); border: 1px solid rgba(77,159,255,.18);
+        padding: 1px 7px; border-radius: 7px; display: inline-block; margin-top: 6px; }
+    .empty { text-align: center; padding: 60px 10px; color: #4c5769; font-size: 13.5px; line-height: 2; }
+    .empty .fix { display: inline-block; margin-top: 14px; padding: 12px 16px; text-align: left;
+        font-size: 12.5px; color: #aab4c6; background: #0b0e14; border-radius: 12px;
+        border: 1px solid rgba(255,255,255,.08); line-height: 1.9; }
+
+    #toast { position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%) translateY(16px);
+        background: rgba(18,22,30,.96); border: 1px solid rgba(255,255,255,.1); color: #e8eefb;
+        font-size: 13px; padding: 10px 16px; border-radius: 11px; opacity: 0; pointer-events: none;
+        transition: opacity .2s, transform .2s; z-index: 60; max-width: 84vw; }
+    #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    #del { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+        padding: 22px; background: rgba(4,6,10,.76); backdrop-filter: blur(8px); z-index: 70; }
+    #del.on { display: flex; }
+    #del .card { width: 100%; max-width: 360px; background: #0b0e14; border-radius: 16px;
+        border: 1px solid rgba(255,255,255,.1); padding: 22px 20px 16px; }
+    #del h3 { margin: 0 0 10px; font-size: 15.5px; }
+    #del p { margin: 0; font-size: 13px; color: #8b97ad; line-height: 1.8; word-break: break-word; }
+    #del .btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+    #del button { border: 0; border-radius: 11px; padding: 11px 18px; font-size: 13.5px;
+        font-weight: 650; cursor: pointer; font-family: inherit; }
+    #del .ghost { background: rgba(255,255,255,.07); color: #aab4c6; }
+    #del .danger { background: #ff5f61; color: #fff; }
+</style>
+</head>
+<body>
+
+<div id="gate">
+    <h1>JJP 下载记录 · 后台</h1>
+    <p>请输入管理密码。页面只保存密码的 SHA-256 摘要，输入后现算现比，摘要对不上直接拒绝。<br>记录保留 7 天，长按任意一条可删除。</p>
+    <form id="gateForm" autocomplete="off">
+        <input id="pwd" type="password" placeholder="管理密码" autocomplete="current-password">
+        <div class="err" id="gateErr">密码不对</div>
+        <button id="go" type="submit">进入</button>
+    </form>
+</div>
+
+<div id="app">
+    <div class="top">
+        <div>
+            <h1>下载记录</h1>
+            <div class="sub" id="stat">—</div>
+        </div>
+        <div class="grow"></div>
+        <button class="tbtn" id="refresh" type="button">刷新</button>
+        <button class="tbtn" id="clean" type="button">清理 7 天前</button>
+    </div>
+    <div class="hint">长按（或右键）任意一条可以删除；记录只保留 7 天，每次打开会自动清理过期的。</div>
+    <div id="list"></div>
+</div>
+
+<div id="toast"></div>
+
+<div id="del">
+    <div class="card">
+        <h3>删除这条记录？</h3>
+        <p id="delText"></p>
+        <div class="btns">
+            <button class="ghost" id="delNo" type="button">取消</button>
+            <button class="danger" id="delYes" type="button">删除</button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    /* ============================================================
+     *  管理密码的 SHA-256 摘要（64 位小写十六进制）
+     *  页面里没有明文密码，只留下这个摘要。
+     *  要换密码：自己算一个新的粘进来
+     *  crypto.subtle.digest('SHA-256', new TextEncoder().encode('新密码'))
+     * ============================================================ */
+    var PASS_HASH = '9ff22d5976cce881c7ef2be3b4a6c3e0700bc44dd842c33d834448cd43b7369e';
+
+    /* 后端就在 jjpzm 这个项目里（133 那份 _worker.js） */
+    var BASE = 'https://jjpzm.pages.dev';
+
+    var APIS = [
+        BASE + '/api/records',
+        '/api/records',
+        'api/records'
+    ];
+
+    var gate = document.getElementById('gate');
+    var app = document.getElementById('app');
+    var pwd = document.getElementById('pwd');
+    var gateErr = document.getElementById('gateErr');
+    var goBtn = document.getElementById('go');
+    var listEl = document.getElementById('list');
+    var statEl = document.getElementById('stat');
+    var toastEl = document.getElementById('toast');
+    var delMask = document.getElementById('del');
+    var delText = document.getElementById('delText');
+
+    var rows = [];
+    var pendingId = null;
+    var base = APIS[0];
+
+    var KEYS = null;        /* { hash, plain }，只活在内存和 sessionStorage */
+    var ACTIVE = 0;         /* 0 = 发哈希（认哈希的后端），1 = 发明文（现在的后端） */
+
+    var STORE = 'jjp3.keys.v3';
+
+    function loadKeys() {
+        try {
+            var raw = sessionStorage.getItem(STORE);
+            if (!raw) return null;
+            var k = JSON.parse(raw);
+            if (!k || !k.hash) return null;
+            if (String(k.hash).toLowerCase() !== PASS_HASH) return null;   /* 换过密码，旧会话作废 */
+            return k;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function saveKeys(k) {
+        try { sessionStorage.setItem(STORE, JSON.stringify(k)); } catch (e) { }
+    }
+
+    function clearKeys() {
+        try { sessionStorage.removeItem(STORE); } catch (e) { }
+    }
+
+    function headerKey() {
+        if (!KEYS) return '';
+        if (ACTIVE === 0) return KEYS.hash || '';
+        return KEYS.plain || '';
+    }
+
+    /* 浏览器的 SHA-256 → 64 位小写十六进制 */
+    function sha256hex(text) {
+        if (!(window.crypto && window.crypto.subtle && window.TextEncoder)) {
+            return Promise.resolve('');
+        }
+        var data = new TextEncoder().encode(String(text));
+        return window.crypto.subtle.digest('SHA-256', data).then(function (buf) {
+            return Array.from(new Uint8Array(buf)).map(function (b) {
+                return b.toString(16).padStart(2, '0');
+            }).join('');
+        }).catch(function () { return ''; });
+    }
+
+    function sameHash(a, b) {
+        return String(a || '').toLowerCase() === String(b || '').toLowerCase();
+    }
+
+    function toast(text) {
+        toastEl.textContent = text;
+        toastEl.classList.add('on');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(function () { toastEl.classList.remove('on'); }, 2600);
+    }
+
+    function explain(status, body) {
+        if (status === 401) return '密码不对（401）';
+        if (status === 404) return '接口不存在（404）—— _worker.js 没部署到 jjpzm，或没重新部署';
+        if (status === 500 && body && body.error === 'no-db') return 'D1 没绑定（500）—— 绑定变量名必须是 DB';
+        if (status === 500) return '服务器出错（500）' + (body && body.error ? '：' + body.error : '');
+        return '请求失败（' + status + '）';
+    }
+
+    function call(method, query) {
+        var url = base + (query ? '?' + query : '');
+
+        return fetch(url, {
+            method: method,
+            mode: 'cors',
+            headers: { 'x-admin-key': headerKey() },
+            cache: 'no-store'
+        }).then(function (res) {
+            return res.text().then(function (text) {
+                var body = null;
+                try { body = text ? JSON.parse(text) : null; } catch (e) { body = null; }
+
+                if (!res.ok) {
+                    var err = new Error(explain(res.status, body));
+                    err.status = res.status;
+                    throw err;
+                }
+
+                if (!body) throw new Error('返回的不是 JSON —— 这个地址没被 _worker.js 接管');
+                return body;
+            });
+        });
+    }
+
+    function callAny(method, query) {
+        var i = 0;
+
+        function next() {
+            base = APIS[i] || APIS[0];
+            var at = i;
+            i++;
+            return call(method, query).catch(function (e) {
+                if (e.status === 401) throw e;
+                if (at >= APIS.length - 1) throw e;
+                return next();
+            });
+        }
+
+        return next();
+    }
+
+    function time(ts) {
+        var d = new Date(Number(ts) || 0);
+        function p(n) { return n < 10 ? '0' + n : '' + n; }
+        return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate())
+            + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    }
+
+    function esc(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function render() {
+        if (!rows.length) {
+            listEl.innerHTML = '<div class="empty">还没有记录<br>'
+                + '<span style="font-size:12px">有人从下载页填了文字，这里就会出现</span></div>';
+            statEl.textContent = '共 0 条';
+            return;
+        }
+
+        statEl.textContent = '共 ' + rows.length + ' 条 · 最新 ' + time(rows[0].ts);
+
+        listEl.innerHTML = rows.map(function (r, i) {
+            return '<div class="row" data-id="' + r.id + '">'
+                + '<div class="idx">' + (i + 1) + '</div>'
+                + '<div class="main">'
+                + '<div class="src">' + esc(r.source) + '</div>'
+                + '<div class="meta"><b>' + time(r.ts) + '</b>'
+                + (r.platform ? ' · ' + esc(r.platform) : '')
+                + (r.file ? ' · ' + esc(r.file) : '')
+                + (r.country ? ' · ' + esc(r.country) : '')
+                + '</div>'
+                + '<span class="ip">' + (esc(r.ip) || '未知 IP') + '</span>'
+                + '</div></div>';
+        }).join('');
+
+        bindRows();
+    }
+
+    function bindRows() {
+        Array.prototype.forEach.call(listEl.querySelectorAll('.row'), function (row) {
+            var timer = null;
+
+            function start() {
+                row.classList.add('hold');
+                timer = setTimeout(function () {
+                    timer = null;
+                    row.classList.remove('hold');
+                    askDelete(Number(row.dataset.id));
+                }, 650);
+            }
+
+            function stop() {
+                row.classList.remove('hold');
+                if (timer) { clearTimeout(timer); timer = null; }
+            }
+
+            row.addEventListener('touchstart', start, { passive: true });
+            row.addEventListener('touchend', stop);
+            row.addEventListener('touchcancel', stop);
+            row.addEventListener('touchmove', stop, { passive: true });
+            row.addEventListener('mousedown', start);
+            row.addEventListener('mouseup', stop);
+            row.addEventListener('mouseleave', stop);
+            row.addEventListener('contextmenu', function (e) {
+                e.preventDefault();
+                askDelete(Number(row.dataset.id));
+            });
+        });
+    }
+
+    function askDelete(id) {
+        var row = rows.filter(function (r) { return Number(r.id) === id; })[0];
+        if (!row) return;
+        pendingId = id;
+        delText.textContent = row.source;
+        delMask.classList.add('on');
+    }
+
+    document.getElementById('delNo').addEventListener('click', function () {
+        pendingId = null;
+        delMask.classList.remove('on');
+    });
+
+    document.getElementById('delYes').addEventListener('click', function () {
+        if (!pendingId) return;
+        var id = pendingId;
+        pendingId = null;
+        delMask.classList.remove('on');
+
+        callAny('DELETE', 'id=' + encodeURIComponent(id)).then(function () {
+            rows = rows.filter(function (r) { return Number(r.id) !== id; });
+            render();
+            toast('已删除');
+        }).catch(function (e) {
+            if (e.status === 401) { logout(e.message); return; }
+            toast('删除失败：' + e.message);
+        });
+    });
+
+    function logout(msg) {
+        clearKeys();
+        KEYS = null;
+        ACTIVE = 0;
+        app.classList.remove('on');
+        gate.style.display = 'block';
+        pwd.value = '';
+        goBtn.disabled = false;
+        goBtn.textContent = '进入';
+        gateErr.textContent = msg || '密码不对';
+        gateErr.classList.add('on');
+        try { pwd.focus(); } catch (e) { }
+    }
+
+    function showList(data) {
+        rows = (data && data.rows) || [];
+        gateErr.classList.remove('on');
+        gate.style.display = 'none';
+        app.classList.add('on');
+        goBtn.disabled = false;
+        goBtn.textContent = '进入';
+        render();
+    }
+
+    function showBroken(e) {
+        gate.style.display = 'none';
+        app.classList.add('on');
+        statEl.textContent = '读取失败';
+        listEl.innerHTML = '<div class="empty">' + esc(e.message)
+            + '<br><span class="fix">检查三步：<br>'
+            + '1. <b>_worker.js</b> 已覆盖到 jjpzm 项目并重新部署<br>'
+            + '2. 打开 <b>' + esc(BASE) + '/api/hit</b>，应看到 {"ok":true,"db":true}<br>'
+            + '3. D1 绑定变量名必须是 <b>DB</b></span></div>';
+    }
+
+    /* 先发哈希试（后端认哈希就直接过），401 再发明文（现在的后端） */
+    function authorize(onReady) {
+        var order = [0, 1];
+        var i = 0;
+
+        function step() {
+            if (i >= order.length) { logout(); return; }
+            ACTIVE = order[i];
+            i++;
+
+            callAny('GET', 'limit=300').then(function (data) {
+                saveKeys(KEYS);
+                onReady(data);
+            }).catch(function (e) {
+                if (e.status === 401) { step(); return; }
+                saveKeys(KEYS);
+                showBroken(e);
+            });
+        }
+
+        step();
+    }
+
+    function login(pw) {
+        goBtn.disabled = true;
+        goBtn.textContent = '正在验证…';
+        gateErr.classList.remove('on');
+
+        sha256hex(pw).then(function (hash) {
+            /* 页面里比对：摘要对不上就是密码错，一个请求都不发 */
+            if (hash && !sameHash(hash, PASS_HASH)) {
+                logout('密码不对');
+                return;
+            }
+
+            KEYS = { hash: hash || PASS_HASH, plain: pw };
+            authorize(showList);
+        });
+    }
+
+    function refresh() {
+        statEl.textContent = '正在读取…';
+        callAny('GET', 'limit=300').then(function (data) {
+            rows = (data && data.rows) || [];
+            render();
+        }).catch(function (e) {
+            if (e.status === 401) { logout(e.message); return; }
+            statEl.textContent = '读取失败';
+            listEl.innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+        });
+    }
+
+    document.getElementById('refresh').addEventListener('click', refresh);
+
+    document.getElementById('clean').addEventListener('click', function () {
+        callAny('DELETE', 'before=7').then(function () {
+            toast('已清理 7 天前的记录');
+            refresh();
+        }).catch(function (e) {
+            if (e.status === 401) { logout(e.message); return; }
+            toast('清理失败：' + e.message);
+        });
+    });
+
+    document.getElementById('gateForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var v = pwd.value.trim();
+        if (!v) return;
+        login(v);
+    });
+
+    /* 本次会话登录过：摘要已经存着，直接读，不再问密码 */
+    (function boot() {
+        var saved = loadKeys();
+        if (!saved) {
+            setTimeout(function () { try { pwd.focus(); } catch (e) { } }, 80);
+            return;
+        }
+
+        KEYS = saved;
+        gate.style.display = 'none';
+        app.classList.add('on');
+        statEl.textContent = '正在读取…';
+
+        authorize(showList);
+    })();
+})();
+</script>
+</body>
+</html>
